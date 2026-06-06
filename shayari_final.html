@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teri Yaad Ka Diary</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Noto+Sans+Devanagari:wght@300;400&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;}
+
+#bgCanvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;}
+#dust{position:fixed;inset:0;z-index:2;pointer-events:none;}
+
+/* CANDLE */
+#candle-wrap{
+  position:fixed;right:calc(50% - 360px);bottom:calc(44% + 0px);
+  z-index:5;display:flex;flex-direction:column;align-items:center;
+}
+.c-glow{width:90px;height:80px;background:radial-gradient(ellipse,rgba(255,150,30,.45) 0%,transparent 70%);animation:fg 1.8s ease-in-out infinite alternate;margin-bottom:-20px;}
+@keyframes fg{0%{opacity:.8;transform:scaleX(1);}100%{opacity:1;transform:scaleX(1.1);}}
+.c-flame-holder{width:16px;height:26px;position:relative;margin:0 auto;}
+.c-flame{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:12px;height:22px;background:radial-gradient(ellipse at 50% 100%,#fffde0 0%,#ffc030 40%,#ff7010 75%,transparent 100%);border-radius:50% 50% 30% 30%;animation:fl .65s ease-in-out infinite alternate;filter:blur(.4px);}
+.c-flame-core{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:6px;height:12px;background:radial-gradient(ellipse at 50% 100%,#fff 0%,#ffe080 100%);border-radius:50% 50% 30% 30%;}
+@keyframes fl{0%{transform:translateX(-50%) scaleX(1) rotate(-3deg);}100%{transform:translateX(-50%) scaleX(.82) rotate(3deg) scaleY(1.12);}}
+.c-wick{width:2px;height:8px;background:#2a1508;margin:0 auto;}
+.c-body{width:16px;height:65px;background:linear-gradient(90deg,#e8d8b0,#f5ead0,#e0cc9a,#f5ead0,#e8d8b0);border-radius:2px 2px 1px 1px;box-shadow:inset -4px 0 8px rgba(0,0,0,.15),2px 0 6px rgba(0,0,0,.3);position:relative;}
+.c-plate{width:30px;height:5px;background:radial-gradient(ellipse,#c8a060,#8a6020);border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+
+#rose{position:fixed;left:calc(50% - 370px);bottom:calc(44% + 6px);font-size:30px;z-index:5;filter:drop-shadow(0 4px 10px rgba(0,0,0,.7));animation:rw 5s ease-in-out infinite;}
+@keyframes rw{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(-9deg) translateY(-4px);}}
+#quill{position:fixed;right:calc(50% - 430px);bottom:calc(44% + 12px);font-size:34px;z-index:5;transform:rotate(35deg);filter:drop-shadow(0 3px 8px rgba(0,0,0,.6));opacity:.9;}
+
+/* ═══ DESKTOP BOOK ═══ */
+#book-stage{
+  position:fixed;inset:0;z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  perspective:2500px;perspective-origin:50% 42%;
+  pointer-events:none;
+}
+#book{
+  width:min(800px,90vw);height:min(510px,66vh);
+  position:relative;transform:rotateX(14deg);
+  transform-style:preserve-3d;pointer-events:all;
+}
+#book::after{
+  content:'';position:absolute;bottom:-35px;left:6%;right:6%;height:50px;
+  background:radial-gradient(ellipse,rgba(0,0,0,.75) 0%,transparent 70%);
+  transform:rotateX(-85deg) translateZ(-5px);pointer-events:none;
+}
+#spine{
+  position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);
+  width:24px;z-index:30;
+  background:linear-gradient(90deg,#150505,#4a0f0f,#6e1818,#8a2020,#6e1818,#4a0f0f,#150505);
+  box-shadow:0 0 25px rgba(0,0,0,.9),inset 0 0 10px rgba(0,0,0,.5);
+}
+#spine::before{content:'';position:absolute;top:20px;left:50%;transform:translateX(-50%);width:2px;height:calc(100% - 40px);background:linear-gradient(180deg,transparent,rgba(200,130,40,.35),transparent);}
+#cover-back-left{
+  position:absolute;top:0;bottom:0;left:0;right:calc(50% + 12px);
+  background:linear-gradient(135deg,#6e1515 0%,#501010 50%,#360c0c 100%);
+  border-radius:3px 0 0 3px;
+  box-shadow:-10px 0 40px rgba(0,0,0,.8),inset 2px 0 6px rgba(255,80,30,.04);
+}
+#cover-back-left::before{content:'';position:absolute;inset:8px;border:1px solid rgba(180,110,30,.2);border-radius:2px;}
+#cover-back-right{
+  position:absolute;top:0;bottom:0;left:calc(50% + 12px);right:0;
+  background:linear-gradient(135deg,#501010 0%,#3a0c0c 50%,#250808 100%);
+  border-radius:0 3px 3px 0;box-shadow:10px 0 40px rgba(0,0,0,.8);
+}
+#panel-left{position:absolute;top:0;bottom:0;left:0;width:calc(50% - 12px);transform-style:preserve-3d;overflow:visible;}
+#panel-right{position:absolute;top:0;bottom:0;right:0;width:calc(50% - 12px);transform-style:preserve-3d;overflow:visible;}
+
+/* ═══ PAGE STYLES ═══ */
+.pg{position:absolute;inset:0;transform-style:preserve-3d;backface-visibility:visible;}
+.pg-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border-radius:1px;}
+.pg-front{transform:rotateY(0deg);}
+.pg-back{transform:rotateY(180deg);}
+.paper-default{background:linear-gradient(135deg,#f8edcf,#edddb0,#e2ca90);}
+.paper-krishna{background:linear-gradient(150deg,#eaf5ea,#d5ebd8,#c2dac4);}
+.paper-teddy{background:linear-gradient(150deg,#fdf0d5,#f0e0b0,#e2ca88);}
+.paper-child{background:linear-gradient(150deg,#f2eafc,#e4d5f8,#d4c2ee);}
+.paper-dog{background:linear-gradient(150deg,#e4f0fc,#d0e6f8,#bcd8f0);}
+.paper-love{background:linear-gradient(150deg,#fce4ed,#f8d0e0,#f0bcd2);}
+.pg-lines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent,transparent 30px,rgba(100,55,10,.1) 30px,rgba(100,55,10,.1) 31px);}
+.pg-margin{position:absolute;top:0;bottom:0;left:48px;width:1px;background:rgba(160,35,18,.22);pointer-events:none;}
+.pg-face.pg-front::after{content:'';position:absolute;right:0;top:0;width:18px;height:100%;background:linear-gradient(90deg,transparent,rgba(0,0,0,.06));pointer-events:none;}
+.pg-face.pg-back::after{content:'';position:absolute;left:0;top:0;width:18px;height:100%;background:linear-gradient(270deg,transparent,rgba(0,0,0,.06));pointer-events:none;}
+
+/* Desktop page content */
+.pg-content{position:absolute;top:18px;left:54px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:3px;overflow:hidden;}
+.pg-content.right{left:16px;right:18px;}
+.day-label{font-family:'Caveat',cursive;font-size:clamp(9px,1.3vw,11.5px);color:rgba(70,35,5,.5);margin-bottom:1px;letter-spacing:.3px;}
+.day-title{font-family:'Dancing Script',cursive;font-size:clamp(15px,2.5vw,22px);color:#5c2808;font-weight:700;line-height:1.15;}
+.day-divider{width:52%;height:1px;background:linear-gradient(90deg,transparent,rgba(100,50,8,.3),transparent);margin:3px 0;}
+.day-shayari{font-family:'Noto Sans Devanagari',sans-serif;font-size:clamp(8.5px,1.3vw,12px);color:#3a1c06;line-height:1.9;letter-spacing:.15px;flex:1;overflow:hidden;}
+.shayari-line{display:block;}
+.pg-num{font-family:'Caveat',cursive;font-size:11px;color:rgba(70,35,5,.32);text-align:center;margin-top:auto;padding-top:2px;}
+
+/* Cover */
+.cover-face{background:linear-gradient(145deg,#7a1818 0%,#560f0f 45%,#380c0c 100%);}
+.wax{position:absolute;bottom:18px;right:18px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e03030,#880e0e);border:1.5px solid rgba(255,130,80,.3);display:flex;align-items:center;justify-content:center;font-size:18px;color:rgba(255,200,180,.9);box-shadow:0 3px 14px rgba(0,0,0,.55);}
+
+/* ═══ MOBILE SINGLE PAGE ═══ */
+#mobile-view{
+  display:none;
+  position:fixed;inset:0;z-index:10;
+  align-items:center;justify-content:center;
+  padding:10px;
+}
+.mob-page{
+  width:100%;max-width:420px;
+  height:calc(100vh - 100px);
+  border-radius:6px;
+  overflow:hidden;
+  position:relative;
+  box-shadow:0 8px 40px rgba(0,0,0,.8),0 0 0 1px rgba(180,100,30,.2);
+  animation:pageIn .4s ease;
+}
+@keyframes pageIn{from{opacity:0;transform:scale(.97);}to{opacity:1;transform:scale(1);}}
+.mob-content{
+  position:absolute;inset:0;
+  padding:20px 18px 16px 42px;
+  display:flex;flex-direction:column;
+  gap:4px;overflow-y:auto;
+}
+.mob-content::-webkit-scrollbar{width:3px;}
+.mob-content::-webkit-scrollbar-thumb{background:rgba(100,50,10,.3);border-radius:2px;}
+.mob-lines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent,transparent 32px,rgba(100,55,10,.1) 32px,rgba(100,55,10,.1) 33px);}
+.mob-margin{position:absolute;top:0;bottom:0;left:32px;width:1px;background:rgba(160,35,18,.2);}
+.mob-day-label{font-family:'Caveat',cursive;font-size:12px;color:rgba(70,35,5,.5);letter-spacing:.3px;}
+.mob-day-title{font-family:'Dancing Script',cursive;font-size:22px;color:#5c2808;font-weight:700;line-height:1.2;margin-top:2px;}
+.mob-divider{width:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(100,50,8,.3),transparent);margin:6px 0;}
+.mob-shayari{font-family:'Noto Sans Devanagari',sans-serif;font-size:14px;color:#3a1c06;line-height:2.1;letter-spacing:.2px;}
+.mob-shayari span{display:block;padding-bottom:1px;}
+.mob-pgnum{font-family:'Caveat',cursive;font-size:11px;color:rgba(70,35,5,.3);text-align:center;margin-top:12px;padding-bottom:4px;}
+
+/* Mobile cover */
+.mob-cover{
+  background:linear-gradient(145deg,#7a1818,#560f0f,#380c0c);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:30px 20px;gap:10px;
+  position:relative;
+}
+.mob-cover::before{content:'';position:absolute;inset:10px;border:1.5px solid rgba(200,130,40,.35);border-radius:4px;pointer-events:none;}
+.mob-cover-title{font-family:'Dancing Script',cursive;font-size:30px;color:#e8bf58;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.6);line-height:1.3;}
+.mob-cover-sub{font-family:'Caveat',cursive;font-size:14px;color:rgba(220,165,65,.6);font-style:italic;}
+.mob-cover-icons{font-size:22px;letter-spacing:6px;margin:4px 0;}
+.mob-cover-rule{width:60%;height:1px;background:linear-gradient(90deg,transparent,rgba(200,130,40,.4),transparent);}
+.mob-wax{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e03030,#880e0e);display:flex;align-items:center;justify-content:center;font-size:20px;color:rgba(255,200,180,.9);box-shadow:0 3px 14px rgba(0,0,0,.55);margin-top:4px;}
+
+/* ═══ UI ═══ */
+#ui{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:100;}
+.btn{background:rgba(50,18,4,.9);border:1px solid rgba(170,100,25,.4);color:#ddb85a;padding:9px 20px;border-radius:28px;cursor:pointer;font-family:'Caveat',cursive;font-size:17px;letter-spacing:.4px;transition:all .2s;backdrop-filter:blur(6px);}
+.btn:hover:not(:disabled){background:rgba(90,32,6,.95);transform:scale(1.07);border-color:rgba(210,150,50,.6);}
+.btn:disabled{opacity:.25;cursor:default;}
+#lbl{font-family:'Caveat',cursive;font-size:14px;color:rgba(220,185,100,.55);min-width:100px;text-align:center;}
+#dots{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:700px;z-index:100;padding:0 10px;}
+.dot{width:9px;height:9px;border-radius:50%;background:rgba(160,95,25,.28);border:1px solid rgba(160,95,25,.44);cursor:pointer;transition:all .18s;}
+.dot.on{background:rgba(225,175,55,.88);box-shadow:0 0 7px rgba(225,175,55,.5);}
+.dot:hover{transform:scale(1.55);}
+#hint{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);font-family:'Caveat',cursive;font-size:12px;color:rgba(200,160,70,.28);pointer-events:none;white-space:nowrap;}
+#zl{position:fixed;left:0;top:0;bottom:0;width:18%;z-index:9;cursor:w-resize;}
+#zr{position:fixed;right:0;top:0;bottom:0;width:18%;z-index:9;cursor:e-resize;}
+
+/* loading */
+#load{position:fixed;inset:0;background:#050302;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity 1s;}
+#load p{font-family:'Dancing Script',cursive;font-size:24px;color:#c8a040;margin-top:18px;}
+#load small{font-size:13px;color:rgba(200,148,50,.4);margin-top:8px;font-family:'Caveat',cursive;}
+.sp{width:38px;height:38px;border:2px solid rgba(180,110,25,.2);border-top-color:#c8a040;border-radius:50%;animation:spin .9s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:700px){
+  #book-stage{display:none!important;}
+  #candle-wrap,#rose,#quill,#zl,#zr{display:none!important;}
+  #mobile-view{display:flex!important;}
+  #hint{display:none;}
+  #dots{max-width:95vw;}
+}
+@media(min-width:701px){
+  #mobile-view{display:none!important;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="dust"></canvas>
+
+<div id="candle-wrap">
+  <div class="c-glow"></div>
+  <div class="c-flame-holder"><div class="c-flame"><div class="c-flame-core"></div></div></div>
+  <div class="c-wick"></div>
+  <div class="c-body"></div>
+  <div class="c-plate"></div>
+</div>
+<div id="rose">🌹</div>
+<div id="quill">🪶</div>
+
+<!-- DESKTOP click zones -->
+<div id="zl" onclick="turn(-1)"></div>
+<div id="zr" onclick="turn(1)"></div>
+
+<div id="dots"></div>
+
+<!-- DESKTOP BOOK -->
+<div id="book-stage">
+  <div id="book">
+    <div id="cover-back-left"></div>
+    <div id="cover-back-right"></div>
+    <div id="panel-left"></div>
+    <div id="panel-right"></div>
+    <div id="spine"></div>
+  </div>
+</div>
+
+<!-- MOBILE SINGLE PAGE -->
+<div id="mobile-view">
+  <div class="mob-page" id="mob-page"></div>
+</div>
+
+<div id="ui">
+  <button class="btn" id="bP" onclick="turn(-1)">← Pichla</button>
+  <span id="lbl">Cover</span>
+  <button class="btn" id="bN" onclick="turn(1)">Agla →</button>
+</div>
+<div id="hint">← → arrow keys • sides click • dots se kisi bhi din pe jao</div>
+
+<div id="load">
+  <div class="sp"></div>
+  <p>Diary kholte hain...</p>
+  <small>Roshni jal rahi hai 🕯️</small>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   PAGE DATA
+   Order: pages are individual units now
+   Special: Day 28 spans 2 pages (index 27 & 27b)
+   So page array = cover + 31 pages (day1-27, day28a, day28b, day29, day30)
+═══════════════════════════════════════ */
+const PAGES = [
+  // 0 = cover (handled separately)
+  // 1-27 = Din 1 to Din 27
+  {t:"krishna",i:"🦚",h:"Din 1 — (5 May) — Pahli Nazar",sub:"Safed Saree mein Post...",s:["Na chaand ki tamanna, na sitaron ka intezaar hai,","Safed saari mein jo tum mili, wahi mera sansaar hai.","Tumhe dekha to ehsaas hua,","Radha sirf kahaniyon mein nahi, kuch roop aaj bhi barkaraar hain."]},
+  {t:"teddy",i:"🧸",h:"Din 2 — (6 May) — Teri Muskaan",sub:"Cartoon wali Photo...",s:["Un badi-badi aankhon mein na jaane kitne raaz chhupe honge,","Jo ek baar dekh le, shayad phir khud se hi rooth baithe.","Aur kaale rang mein tera woh sukoon bhara chehra,","Jaise khamosh raat mein utar aaya koi chaand ho gehra."]},
+  {t:"child",i:"🌙",h:"Din 3 — (8 May) — Tumhara Intzaar",sub:"Bus mein chale jaana...",s:["Woh nanhi si Telugu wali pari tumse baatein karti rahi,","Aur hum tumhari muskurahat ke sahare khud se baatein karte rahe.","Dhoop ki shiddat se bachne ko tum bus mein ja baithi,","Aur hum us ek manzar ko dil mein basa kar baithe.","Tumhare liye shayad bas ek guzarta hua din tha,","Magar mere liye,","Tumhari har baat, har ada aur woh chhota sa lamha,","Ek haseen ghazal ban kar dil mein utar gaya..."]},
+  {t:"krishna",i:"🎶",h:"Din 4 — (9 May) — Narasingh Jayanti",sub:"",s:["Suna hai Narasingh Bhagwan ke dar par us din tum guzri thi,","Shayad isi liye hawaon mein bhi ek alag si paakizgi thi.","Na takalluf ka shor, na husn ka gurur,","Bas un narm si aankhon mein duaon ka noor.","Tumhara zikr aaye to alfaaz mehek uthte hain,","Aur tumhari tareef mein lafz bhi kam padne lagte hain.","Kuch chehre bas khoobsurat hote hain,","Aur kuch rooh ko sukoon de jaate hain...","Shayad tum unhi haseen duaon mein se ek ho."]},
+  {t:"dog",i:"🐶",h:"Din 5 — (10–12 May) — Tera Intzaar",sub:"",s:["Das se baarah May tak khamoshiyon ka silsila raha,","Dil mein tera zikr magar har lamha chalta raha.","Tumse guftagu na sahi, tera khayal to tha,","Shayad isi ka naam mohabbat ka ehsaas raha..."]},
+  {t:"teddy",i:"🎀",h:"Din 6 — (13 May) — Akhiri aur Khubsurat Din",sub:"",s:["Terah May ka din bhi ek haseen afsana ban gaya,","Paper to jaldi khatam hua, par tujhse milne ka khwaab adhoora reh gaya.","Na alvida keh sake, na woh aakhri deedar hua,","Par teri muskurahat ka noor hi mera inaam ban gaya.","Woh pehla internship card aur teri khushi se bhari aankhein,","Kasam se, us lamhe mein mera har gham anjaan ban gaya.","Kuch yaadein mulaqaton ki mohtaaj nahi hoti,","Kabhi ek muskurahat bhi poori mohabbat ka paighaam ban jaati hai...","","Tumhara Muh se VINIT AGARWAL sunke sukun milta hai 🤍"]},
+  {t:"child",i:"🌈",h:"Din 7 — (14 May 1:30 AM) — The Idea Of You",sub:"",s:["Na film khaas thi, na uski kahaani,","Par teri baaton ne bana di usmein bhi ravani.","Khushi film ki nahi, teri guftagu ki thi,","Dil ko zarurat bhi bas teri aarzu ki thi."]},
+  {t:"dog",i:"🐾",h:"Din 8 — (15 May) — Ab Tum Hyderabad Ho",sub:"Aur Main Tumhari Yadon Mein...",s:["Woh keh uthi, Main bhi tujhe hi yaad kar rahi thi,","Kasam se, us pal dil ki dhadkanein muskurane lagi thi.","Mere muh se Telugu sunkar tum kuch yun hairaan reh gayi,","Jaise kisi anjaani si khushi se mulaqaat ho gayi.","Tumhari woh muskurahat aaj bhi yaad hai mujhe,","Kasam se, us pal meri subah bhi haseen ho gayi... 🌙❤️"]},
+  {t:"krishna",i:"🌿",h:"Din 9 — (16 May) — Bahut Yaad Aa Rahi Hai Tumhari",sub:"",s:["Tum kehti ho ki tum bahut baatein karti ho,","Aur hum sochte hain, abhi to teri guftagu ka safar shuru hua hai.","Ajeeb si fitrat hai is dil-e-nadaan ki bhi,","Har baar tujhse baat karke, phir tujhse baat karne ka dil hua hai... ❤️✨"]},
+  {t:"love",i:"💕",h:"Din 10 — (17 May) — Ujjain Se Tumhare Liye",sub:"Ek Pyara Bracelet Jo Kisi Ko Nahi Pata",s:["Mahakaal ki nagri se tere liye kuch yaadein samet raha hoon,","In chhoti si nishaniyon mein apne dil ke jazbaat piro raha hoon.","Kabhi khayal aata hai, jab apne haathon se tujhe woh kangan pehnaunga,","To shayad meri dhadkanein bhi us lamhe ka sajda karengi.","Na jaane woh din kab naseeb hoga,","Magar us ek muskurahat ke liye, main aaj bhi hazaar khwaab bun raha hoon... 🤍✨"]},
+  {t:"teddy",i:"🧸",h:"Din 11 — (18 May) — Morning Walk",sub:"'Moti Nahi Curve Hai' 😄",s:["Tum subah ki thandi hawaon mein khud ko sanwarne nikli thi,","Aur hum tumhari us masoom si baat par hi dil haar baithe.","Duniya ke alfaaz kya badlenge tumhari khubsurti ka asar,","Tum to woh ghazal ho, jise Rab ne bade pyaar se likha hoga... 🌙❤️"]},
+  {t:"child",i:"⭐",h:"Din 12 — (19 May) — Surgery Nahi Woh Dard Tera",sub:"",s:["Tere dard ka fasana jab meri nigahon se guzra,","Kasam se, us pal mera har sukoon bhi mujhse bichhadta sa guzra.","Rab se bas itni si dua har dafa karta hoon,","Teri hansi salamat rahe, yahi sajda karta hoon.","Gar teri takleef ka kuch hissa mere naam ho jaaye,","To samjho meri mohabbat ka bhi kuch inaam ho jaaye... ❤️🥀"]},
+  {t:"dog",i:"🐕",h:"Din 13 — (20 May 12:35 AM)",sub:"Tumne Delete Kar Diye Saare Posts...",s:["Jab suna tha woh kissa, mera khoon bhi khol gaya,","Masoom si rooh pe zulm tha, dil andar se tod gaya.","Thaali pe thooka tha, andheron mein chhod diya,","Kaise the woh log, Rab ne unko bhi kyun jod diya?","Main chup tha magar andar ek aag si jalti thi,","Teri har ek takleef meri ragon mein bhi chalti thi.","Aaj tu muskura rahi hai, wahi meri jeet bani,","Jo tujhe tod na sake, un sabki woh haar bani."]},
+  {t:"krishna",i:"💙",h:"Din 14 — (21 May) — Bas Kisi Bahane",sub:"Tumse Baat Karu...",s:["Har raat ek naya sawaal liye tere dar pe aa jaate the,","Log samajhte the ilm ki talab hai, hum tere alfaaz chura laate the.","Machine Learning ke bahaano mein guftagu ka safar chalta raha,","Aur dil tere har lafz ko ibaadat ki tarah padhta raha.","Tumhe lagta raha hum ilm ke deewane hain,","Humein kaun samjhata, hum to teri guftagu ke deewane hain..."]},
+  {t:"love",i:"🌙",h:"Din 15 — (22 May) — Dil Ki Baat",sub:"",s:["Dil karta hai tumse baat karun,","Tumhe dekh kar hi subah, sham aur raat ki shuruaat karun.","Chahta hoon tujhe meri god mein sulana,","Aur phir beinteha tumse pyaar karun."]},
+  {t:"teddy",i:"🤗",h:"Din 16 — (23 May) — Crush Ke Baare Mein",sub:"Puch Kar Shant Kar Deti Ho...",s:["Tumne Pucha apne pyaar ke baare mein batao,","Ab kaise main tumhe tumhare baare mein hi samjhao.","Phir tum kahti ho ke pyaar ka izhaar kardu,","Ek hi to pyaar ho tum mera usko bhi izhar karke door ho jao.","Bataunga to nahi tumhe ke pyaar ho mera tum,","Lekin kisi tarah se bhi baaki bhi nahi chodhoonga."]},
+  {t:"child",i:"🎈",h:"Din 17 — (24 May) — Telugu Sikha Do Madam Ji",sub:"",s:["Aaj tumse bahut baat kara,","Telugu seekhne ko lekar tumse mazak kara.","Bas man karta hai ye tumhari Chand se Aankhein rakh lu,","Lekin kaise Chand ki Chandni Chin lu."]},
+  {t:"dog",i:"🌊",h:"Din 18 — (25–26 May) — Khamoshi Mein Pyaar",sub:"Do Din Koi Baat Nahi Hui...",s:["Khamoshi mein bhi teri baat sunai deti hai,","Jaise woh pyaar jab alfaaz nahi hote.","Teri ek nazar mein hazaar sawal hain,","Aur dil ke paas sabke jawaab hain."]},
+  {t:"krishna",i:"🎵",h:"Din 19 — (27 May) — Teri Awaaz Ke Kayal Hum",sub:"",s:["Bansuri ki dhun mein teri awaaz milti hai,","Aaj tumhari awaaz sunke meri dhadkan band ho chuki hai.","Tum puchti ho ke kya nervous hun main?","Kya suna usne jisne nahi suni awaaz tumhari,","Kya baat kari usne jisne nahi kari tumse baat suhane,","Ek hi arzoo hai Khuda se ab ke,","Na ho ab yeh baat kabhi purani."]},
+  {t:"love",i:"💘",h:"Din 20 — (28 May) — Bees Din Ki Tadap",sub:"",s:["Bees din ki yeh pyaari tadap,","Mujhe har pal tere paas kheench laati hai.","Tujhse mohabbat karna aasaan tha bahut,","Par keh paana yeh sar se mushkil hai aaj."]},
+  {t:"teddy",i:"🌷",h:"Din 21 — (29 May) — Dil Ka Geet",sub:"",s:["Teri hansi mein ek pyaar bhari duniya hai,","Jo mujhe roz naya ehsaas deti hai.","Har subah teri yaad ke saath hoti hai,","Har shaam teri yaad pe khatam hoti hai."]},
+  {t:"child",i:"🦋",h:"Din 22 — (30 May) — Rang Bhari Duniya",sub:"",s:["Tu jab muskurati hai toh aasman khilta hai,","Jaise gudde ki hansi duniya roshan kare.","Teri masoomiyat ne dil churaa liya,","Khuda ki naimat hai teri yeh muskaan."]},
+  {t:"dog",i:"🌟",h:"Din 23 — (31 May) — Talaash Ka Anjaam",sub:"",s:["Teri wafaa ki mujhe talaash thi,","Jaise kutte apne maalik ko dhoondh leta hai.","Teri aankhon mein meri manzil dikh gayi,","Ab yeh dil waapis jaana nahi jaanta."]},
+  {t:"krishna",i:"🌺",h:"Din 24 — (1 June) — Aaj Baat Hui",sub:"Ummid 1.0",s:["Maqsad mera sirf itna hai ki tu haqeeqat jaan le,","Mere dil mein basi woh khamosh si baat pehechan le.","Tu khush rahe,","Tu aabaad rahe,","Tu shaad rahe,","Tu dilshaad rahe."]},
+  {t:"love",i:"🕯️",h:"Din 25 — (2 June) — Roshni Teri",sub:"Ummid 1.0",s:["Pachees din ho gaye is dil ko teri yaad mein,","Har roz ek naya dard, ek naya ehsaas.","Teri yaad ek diye ki lau jaisi hai,","Andheri raaton mein bhi roshni deti hai."]},
+  {t:"teddy",i:"🌻",h:"Din 26 — (3 June) — Meetha Intezaar",sub:"Tumhara Zikra — Ummid 1.0",s:["Tere baalon ki kya baat karun,","Teri aankhon mein hi raat karun.","Tere gaalon pe jo muskaan khile,","Usi muskaan pe sau baar mulaqaat karun.","Tere chehre ka noor jo dil ko chhoo jaaye,","Main har dua mein tera hi zikr saath karun."]},
+  {t:"dog",i:"💛",h:"Din 27 — (4 June) — Tera Aasra",sub:"Ummid 1.0",s:["Tera khayal tha, so raat bhar jagte rahe,","Warna hum bhi kis baat pe itna uljhte rahe.","Tu mili bhi nahi, aur bichhad bhi nahi,","Hum ek ajeeb si umeed liye baithe rahe.","Na jaane kaisi aadat thi teri yaad ki,","Hum khud se door the, aur tujhe sochte rahe... 🖤"]},
+
+  // Din 28 — PART 1 (index 27 in 0-based = page 28)
+
+  {t:"krishna",i:"🦚",h:"Din 29 — (6 June) — Ibadat",sub:"",s:["Vrindavan ki yaadon ki tarah tu mere dil mein,","Har pal, har ghadi, har lamhe mein hai tu.","Shyam ne Radha ke liye jo ki thi ibadat,","Waisi hi pooja karta hoon main tere liye."]},
+
+  {t:"child",i:"🌸",h:"Din 28{Scroll Down in Android} — (5 June) — Tumhari Taarif",sub:"Beti se — Umid 1.0 — Part 1",s:["Tumhari saadgi pe kya likhun, tum to ek masoom si kahaani ho,","Bade jism mein basi hui kisi nanhe dil ki nishaani ho.","Ek chhota sa tohfa bhi mile to use yun sambhal kar rakhti ho,","Jaise bachpan ki koi dua ho, ya Krishna ki di hui meherbaani ho.","Jo na mila, uska gila bhi tumhare labon tak aata nahi,","Tum to har toote hue khwaab mein bhi Rab ki koi hikmat maani ho.","Ajeeb sa sukoon hai tumhari baaton mein, tumhari soch mein,","Har andhere mein bhi tumne roshni ki hi taraf nigah daali ho.","Aur jab rona aaye, to woh masoom sa muh bana lena tumhara,","Kasam se, us lamhe mein bhi tum kitni pyaari lagti ho, ye tumne kahan jaani ho ।","{Continue in Next Page}"]},
+
+  // Din 28 — PART 2 (index 28 = page 29 in book, but labeled Din 28 contd.)
+  {t:"child",i:"",h:"",sub:"Part 2",s:["Tumhein shayad pasand hain woh log jo apni baat pe qayam rehte hain,","Jo mohabbat ko lafzon se nahi, apni zid aur wafa se pehchaani ho.","Aur woh chhoti si toy car, woh narm sa teddy seene se lagana,","Lage jaise tumne umr se nahi, dil se bachpan nibhaani ho.","Us roz jab woh narm sa tohfa tumhare haathon mein aaya tha,","Aur tumhari palkon pe sharm ki halki si laali muskurayi thi —","Tab dil ne bas itna hi socha tha, ","Ahmad Faraz sach kehte honge...","Kuch log mohabbat nahi hote,"," Mohabbat ki wajah ban jaate hain... 🤍"]},
+
+  // Din 29 (index 29 = page 30)
+ 
+  // Din 30 (index 30 = page 31)
+  {t:"love",i:"❤️",h:"Din 30 — (7 June) — Mohabbat Ka Iqraar",sub:"",s:["Tees din ki yeh pyaari daastaan khatam hui,","Par yeh dil ka safar abhi bhi jaari hai.","Teri har ada, teri har muskaan yaad hai,","Ab zindagi bhar yeh yaadein mere saath hain.","Tujhse keh doon seedhe dil se ek baar —","Mohabbat hai tujhse... sachchi, puri, gehri. ❤️"]},
+];
+
+// Total pages = 31 (indices 0–30), plus cover = state 0
+// Desktop: 2 pages per spread, so spreads 1..16 (last spread may have 1 page)
+// Page index in PAGES array: 0-based, 0=Din1 ... 30=Din30
+
+const TOTAL_PAGES = PAGES.length; // 31
+// Spreads: ceil(31/2) = 16
+const TOTAL_SPREADS = Math.ceil(TOTAL_PAGES / 2); // 16
+
+let cur = 0; // 0=cover, 1..16=spreads
+let busy = false;
+const IS_MOBILE = () => window.innerWidth <= 700;
+
+const PL = document.getElementById('panel-left');
+const PR = document.getElementById('panel-right');
+
+/* ═══ BUILD DESKTOP PAGE ═══ */
+function buildDesktopPage(pageIdx, side) {
+  const wrap = document.createElement('div');
+  wrap.className = 'pg';
+
+  if (pageIdx === 'cover-inside') {
+    const f = document.createElement('div');
+    f.className = 'pg-face pg-front paper-default';
+    f.innerHTML = `<div class="pg-lines"></div><div class="pg-margin"></div>
+    <div class="pg-content" style="justify-content:center;align-items:center;text-align:center;">
+      <div style="font-family:'Dancing Script',cursive;font-size:clamp(13px,2.2vw,18px);color:rgba(70,35,5,.5);font-style:italic;line-height:2.1;">
+        Yeh diary un aankhon ke naam,<br>jo roz sapnon mein<br>aa jaati hain...<br><br><span style="font-size:1.6em;">🌹</span>
+      </div>
+    </div>`;
+    wrap.appendChild(f); return wrap;
+  }
+
+  if (pageIdx === 'end') {
+    const f = document.createElement('div');
+    f.className = 'pg-face pg-front paper-love';
+    f.innerHTML = `<div class="pg-lines"></div><div class="pg-margin"></div>
+    <div class="pg-content" style="justify-content:center;align-items:center;text-align:center;">
+      <div style="font-family:'Dancing Script',cursive;font-size:clamp(13px,2vw,17px);color:rgba(80,25,25,.55);font-style:italic;line-height:2.2;">
+        Yeh pyaar ki diary<br>yahan khatam nahi hoti...<br><br>❤️<br><br><span style="font-size:.75em;">Teri yaad hamesha rehegi...</span>
+      </div>
+    </div>`;
+    wrap.appendChild(f); return wrap;
+  }
+
+  const d = PAGES[pageIdx];
+  if (!d) return wrap;
+  const isRight = (side === 'right');
+  const pgNum = pageIdx + 1;
+  const linesHTML = d.s.map(l => `<span class="shayari-line">${l}</span>`).join('');
+  const f = document.createElement('div');
+  f.className = `pg-face pg-front paper-${d.t}`;
+  f.innerHTML = `
+    <div class="pg-lines"></div><div class="pg-margin"></div>
+    <div class="pg-content${isRight ? ' right' : ''}">
+      <div class="day-label">${d.h}${d.sub ? ' | ' + d.sub : ''}</div>
+      <div class="day-title">${d.i} ${d.h.split('—')[0].trim()}</div>
+      <div class="day-divider"></div>
+      <div class="day-shayari">${linesHTML}</div>
+      <div class="pg-num">${pgNum}</div>
+    </div>`;
+  wrap.appendChild(f);
+  return wrap;
+}
+
+/* ═══ RENDER DESKTOP SPREAD ═══ */
+function renderDesktop(spread) {
+  Array.from(PL.querySelectorAll('.pg')).forEach(e => e.remove());
+  Array.from(PR.querySelectorAll('.pg')).forEach(e => e.remove());
+  if (spread === 0) {
+    PL.appendChild(buildDesktopPage('cover-inside', 'left'));
+  } else {
+    const leftIdx = (spread - 1) * 2;
+    const rightIdx = leftIdx + 1;
+    PL.appendChild(buildDesktopPage(leftIdx < TOTAL_PAGES ? leftIdx : 'end', 'left'));
+    PR.appendChild(buildDesktopPage(rightIdx < TOTAL_PAGES ? rightIdx : 'end', 'right'));
+  }
+}
+
+/* ═══ RENDER MOBILE PAGE ═══ */
+function renderMobile(spread) {
+  const mob = document.getElementById('mob-page');
+  mob.innerHTML = '';
+  if (spread === 0) {
+    mob.className = 'mob-page mob-cover';
+    mob.innerHTML = `
+      <div class="mob-cover-rule"></div>
+      <div style="font-size:36px;margin:4px 0;">🌹</div>
+      <div class="mob-cover-title">Teri Yaad Ka<br>Diary</div>
+      <div class="mob-cover-rule"></div>
+      <div class="mob-cover-icons">🦚 🧸 👶 🐶</div>
+      <div class="mob-cover-sub">30 Din • 30 Shayariyan</div>
+      <div class="mob-cover-rule" style="margin-top:8px;"></div>
+      <div style="font-family:'Caveat',cursive;font-size:11px;color:rgba(200,130,40,.35);margin-top:4px;">→ Agla dabao ya swipe karein</div>
+      <div class="mob-wax">❤</div>`;
+    return;
+  }
+  // Mobile shows ONE page at a time
+  // cur=1 → pageIdx=0, cur=2 → pageIdx=1, etc.
+  const pageIdx = spread - 1;
+  if (pageIdx >= TOTAL_PAGES) {
+    mob.className = 'mob-page paper-love';
+    mob.innerHTML = `<div class="mob-lines"></div><div class="mob-margin"></div>
+      <div class="mob-content" style="justify-content:center;align-items:center;text-align:center;">
+        <div style="font-family:'Dancing Script',cursive;font-size:20px;color:rgba(80,25,25,.55);font-style:italic;line-height:2.2;">
+          Yeh pyaar ki diary<br>yahan khatam nahi hoti...<br><br>❤️
+        </div>
+      </div>`;
+    return;
+  }
+  const d = PAGES[pageIdx];
+  const linesHTML = d.s.map(l => `<span>${l}</span>`).join('');
+  mob.className = `mob-page paper-${d.t}`;
+  mob.innerHTML = `
+    <div class="mob-lines"></div>
+    <div class="mob-margin"></div>
+    <div class="mob-content">
+      <div class="mob-day-label">${d.h}${d.sub ? ' • ' + d.sub : ''}</div>
+      <div class="mob-day-title">${d.i} ${d.h.split('—')[0].trim()}</div>
+      <div class="mob-divider"></div>
+      <div class="mob-shayari">${linesHTML}</div>
+      <div class="mob-pgnum">${pageIdx + 1} / ${TOTAL_PAGES}</div>
+    </div>`;
+}
+
+/* ═══ MOBILE TOTAL STATES ═══ */
+// Mobile: state 0=cover, 1..31=pages
+const MOB_TOTAL = TOTAL_PAGES + 1; // 32 states (0=cover, 1-31=pages)
+// Desktop: state 0=cover, 1..16=spreads
+const DESK_TOTAL = TOTAL_SPREADS; // 16
+
+function getTotal() { return IS_MOBILE() ? MOB_TOTAL - 1 : DESK_TOTAL; }
+
+/* ═══ TURN ═══ */
+function turn(dir) {
+  if (busy) return;
+  const total = getTotal();
+  if (dir > 0 && cur >= total) return;
+  if (dir < 0 && cur <= 0) return;
+  busy = true;
+  updateBtns(true);
+
+  if (IS_MOBILE()) {
+    cur += dir;
+    renderMobile(cur);
+    updateUI();
+    busy = false;
+    updateBtns(false);
+    return;
+  }
+
+  // Desktop flip animation
+  if (dir > 0) {
+    const pg = PL.querySelector('.pg');
+    if (pg) {
+      pg.style.transformOrigin = 'right center';
+      pg.style.position = 'absolute';
+      pg.style.inset = '0';
+      pg.style.zIndex = '50';
+      // back face
+      const nextLeft = cur * 2;
+      const bf = document.createElement('div');
+      const nd = nextLeft < TOTAL_PAGES ? PAGES[nextLeft] : null;
+      bf.className = `pg-face pg-back paper-${nd ? nd.t : 'love'}`;
+      if (nd) {
+        const lh = nd.s.map(l => `<span class="shayari-line">${l}</span>`).join('');
+        bf.innerHTML = `<div class="pg-lines"></div><div class="pg-margin"></div>
+        <div class="pg-content right">
+          <div class="day-label">${nd.h}${nd.sub?' | '+nd.sub:''}</div>
+          <div class="day-title">${nd.i} ${nd.h.split('—')[0].trim()}</div>
+          <div class="day-divider"></div>
+          <div class="day-shayari">${lh}</div>
+          <div class="pg-num">${nextLeft + 1}</div>
+        </div>`;
+      } else { bf.innerHTML = `<div class="pg-lines"></div>`; }
+      pg.appendChild(bf);
+      void pg.offsetWidth;
+      pg.style.transition = 'transform .9s cubic-bezier(.645,.045,.355,1)';
+      pg.style.transform = 'rotateY(-180deg)';
+      setTimeout(() => { cur++; renderDesktop(cur); updateUI(); busy = false; updateBtns(false); }, 920);
+    } else { cur++; renderDesktop(cur); updateUI(); busy = false; updateBtns(false); }
+  } else {
+    const pg = PR.querySelector('.pg');
+    if (pg) {
+      pg.style.transformOrigin = 'left center';
+      pg.style.position = 'absolute';
+      pg.style.inset = '0';
+      pg.style.zIndex = '50';
+      const prevLeft = (cur - 2) * 2;
+      const bf = document.createElement('div');
+      const pd2 = prevLeft >= 0 && prevLeft < TOTAL_PAGES ? PAGES[prevLeft] : null;
+      bf.className = `pg-face pg-back paper-${pd2 ? pd2.t : 'teddy'}`;
+      if (pd2) {
+        const lh = pd2.s.map(l => `<span class="shayari-line">${l}</span>`).join('');
+        bf.innerHTML = `<div class="pg-lines"></div><div class="pg-margin"></div>
+        <div class="pg-content">
+          <div class="day-label">${pd2.h}${pd2.sub?' | '+pd2.sub:''}</div>
+          <div class="day-title">${pd2.i} ${pd2.h.split('—')[0].trim()}</div>
+          <div class="day-divider"></div>
+          <div class="day-shayari">${lh}</div>
+          <div class="pg-num">${prevLeft + 1}</div>
+        </div>`;
+      }
+      pg.appendChild(bf);
+      void pg.offsetWidth;
+      pg.style.transition = 'transform .9s cubic-bezier(.645,.045,.355,1)';
+      pg.style.transform = 'rotateY(180deg)';
+      setTimeout(() => { cur--; renderDesktop(cur); updateUI(); busy = false; updateBtns(false); }, 920);
+    } else { cur--; renderDesktop(cur); updateUI(); busy = false; updateBtns(false); }
+  }
+}
+
+/* ═══ UI ═══ */
+function updateBtns(b) {
+  const total = getTotal();
+  document.getElementById('bP').disabled = (cur <= 0 || b);
+  document.getElementById('bN').disabled = (cur >= total || b);
+}
+function updateUI() {
+  const lbl = document.getElementById('lbl');
+  if (cur === 0) { lbl.textContent = 'Cover'; }
+  else if (IS_MOBILE()) {
+    const pi = cur - 1;
+    if (pi < TOTAL_PAGES) lbl.textContent = PAGES[pi].h.split('—')[0].trim();
+    else lbl.textContent = 'Ant';
+  } else {
+    const l = (cur - 1) * 2 + 1;
+    const r = Math.min(l + 1, TOTAL_PAGES);
+    lbl.textContent = `Pg ${l}–${r}`;
+  }
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === cur));
+  updateBtns(false);
+}
+
+/* ═══ DOTS ═══ */
+const dotsEl = document.getElementById('dots');
+// We create dots for desktop spreads (0..16)
+// On mobile, dots still represent spreads but we remap
+function buildDots() {
+  dotsEl.innerHTML = '';
+  const n = IS_MOBILE() ? MOB_TOTAL : DESK_TOTAL + 1;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === cur ? ' on' : '');
+    if (i === 0) d.title = 'Cover';
+    else if (IS_MOBILE()) { const pi = i-1; d.title = pi < TOTAL_PAGES ? PAGES[pi].h.split('—')[0].trim() : 'End'; }
+    else { const l=(i-1)*2+1; d.title=`Pg ${l}-${Math.min(l+1,TOTAL_PAGES)}`; }
+    (ii => d.onclick = () => jumpTo(ii))(i);
+    dotsEl.appendChild(d);
+  }
+}
+
+function jumpTo(t) {
+  if (t === cur || busy) return;
+  const dir = t > cur ? 1 : -1;
+  turn(dir);
+  const iv = setInterval(() => { if (!busy) { if (cur !== t) turn(dir); else clearInterval(iv); } }, 200);
+}
+
+/* ═══ TOUCH SWIPE for mobile ═══ */
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  if (!IS_MOBILE()) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
+}, {passive:true});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') turn(1);
+  if (e.key === 'ArrowLeft') turn(-1);
+});
+
+/* ═══ INIT ═══ */
+function init() {
+  buildDots();
+  if (IS_MOBILE()) { renderMobile(0); }
+  else { renderDesktop(0); }
+  updateUI();
+}
+init();
+window.addEventListener('resize', () => { buildDots(); if(IS_MOBILE()) renderMobile(cur); else renderDesktop(cur); updateUI(); });
+
+/* ═══ DUST ═══ */
+(function(){
+  const cv=document.getElementById('dust'),ctx=cv.getContext('2d');
+  let W,H;
+  const r=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;};
+  r();addEventListener('resize',r);
+  const pts=Array.from({length:90},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.5+.3,vx:(Math.random()-.5)*.3,vy:-Math.random()*.45-.08,o:Math.random()*.38+.08,life:Math.random()}));
+  (function frame(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life+=.003;if(p.y<-8||p.life>1){p.x=Math.random()*W;p.y=H+8;p.vx=(Math.random()-.5)*.3;p.vy=-Math.random()*.45-.08;p.life=0;}const a=p.o*Math.sin(p.life*Math.PI);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,185,70,${a})`;ctx.fill();});
+    requestAnimationFrame(frame);
+  })();
+})();
+
+setTimeout(()=>{const l=document.getElementById('load');l.style.opacity='0';setTimeout(()=>l.style.display='none',1000);},1400);
+</script>
+
+<!-- WebGL Background -->
+<script>
+(function(){
+  const cv=document.getElementById('bgCanvas');
+  const gl=cv.getContext('webgl',{antialias:true,alpha:false});
+  if(!gl)return;
+  function resize(){cv.width=innerWidth;cv.height=innerHeight;gl.viewport(0,0,cv.width,cv.height);}
+  resize();window.addEventListener('resize',resize);
+  const VS=`attribute vec2 a_pos;void main(){gl_Position=vec4(a_pos,0,1);}`;
+  const FS=`precision mediump float;
+  uniform vec2 u_res;uniform float u_t;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<5;i++){v+=a*noise(p);p*=2.1;a*=0.5;}return v;}
+  void main(){
+    vec2 uv=gl_FragCoord.xy/u_res;
+    vec2 uvC=uv-0.5;uvC.x*=u_res.x/u_res.y;
+    vec3 col=mix(vec3(0.04,0.02,0.01),vec3(0.10,0.05,0.02),uv.y*0.5);
+    float wx=abs(uvC.x)/0.22,wy=(uv.y-0.35)/0.30;
+    bool inW=wx<1.0&&wy>0.0&&wy<1.0;
+    float barH=abs(uvC.x)<0.005?1.0:0.0,barV=abs(uv.y-0.50)<0.004?1.0:0.0,bar=max(barH,barV);
+    if(inW){
+      vec3 sky=mix(vec3(0.02,0.04,0.12),vec3(0.06,0.08,0.22),wy);
+      vec2 mP=vec2(0.08,0.78);float mD=length(uvC-mP*vec2(1,2.0)*0.22+vec2(0,-.04));
+      sky+=vec3(0.8,0.85,1.0)*exp(-mD*18.0)*1.6*0.4;
+      sky=mix(sky,vec3(0.95,0.97,1.0),1.0-smoothstep(0.018,0.022,mD));
+      for(int s=0;s<12;s++){float fi=float(s);vec2 sp=vec2(hash(vec2(fi,1.3))*2.0-1.0,hash(vec2(fi,2.7))*0.8);float sd=length(uvC*vec2(4.5,3.0)-sp);float stw=0.002+hash(vec2(fi,5.1))*0.003;sky+=vec3(0.9,0.92,1.0)*(1.0-smoothstep(0.0,stw,sd))*(0.7+0.3*sin(u_t*2.0+fi*1.37));}
+      sky=mix(sky,vec3(0.08,0.04,0.02),smoothstep(0.85,1.0,wx)*0.5);
+      col=mix(sky,vec3(0.15,0.08,0.03),bar*0.95);
+    }
+    float frameL=smoothstep(0.008,0.0,abs(abs(uvC.x)-0.22))*float(wy>-0.02&&wy<1.02);
+    float frameT=smoothstep(0.008,0.0,abs(uv.y-0.65))*float(wx<1.02);
+    float frameB=smoothstep(0.008,0.0,abs(uv.y-0.35))*float(wx<1.02);
+    col=mix(col,vec3(0.12,0.07,0.03),max(max(frameL,frameT),frameB)*0.9);
+    float bX=abs(uvC.x)/0.18,bF=(1.0-smoothstep(0.7,1.0,bX))*(1.0-uv.y)*uv.y*2.5;
+    col+=vec3(0.12,0.15,0.25)*bF*(fbm(vec2(uvC.x*3.0,uv.y*4.0+u_t*0.1))*0.5+0.5)*0.35;
+    if(uv.y<0.38){float fy=uv.y/0.38;float pW=0.08+(1.0-fy)*0.12;float pX=mod(uv.x/pW+floor(fy*4.0)*0.5,1.0);float g=fbm(vec2(uv.x*18.0+floor(uv.x/pW)*100.0,fy*6.0))*0.5;vec3 fc=mix(vec3(0.06,0.03,0.01),vec3(0.18,0.09,0.03),g);fc+=vec3(0.4,0.2,0.05)*exp(-length(vec2(uvC.x-0.22,fy-0.8))*4.0)*0.4;fc=mix(fc,fc*0.4,smoothstep(0.92,1.0,pX)*0.4);col=mix(vec3(0.06,0.03,0.01),fc,smoothstep(0.0,0.3,fy));}
+    if(uv.y>0.36&&uv.y<0.40){float ty=(uv.y-0.36)/0.04;float wG=fbm(vec2(uv.x*20.0,ty*3.0+1.5))*0.5+0.5;vec3 tc=mix(vec3(0.10,0.05,0.01),vec3(0.22,0.11,0.03),wG);tc+=vec3(0.5,0.25,0.05)*exp(-length(vec2(uvC.x-0.25,0.0))*3.5)*0.7;col=tc;}
+    float cL=smoothstep(-0.48,-0.36,uvC.x)*(1.0-smoothstep(-0.36,-0.28,uvC.x))*float(uv.y>0.34);
+    col=mix(col,mix(vec3(0.12,0.04,0.08),vec3(0.20,0.07,0.13),sin(uv.y*12.0+uvC.x*8.0)*0.5+0.5),cL*0.92);
+    float cR=smoothstep(0.28,0.36,uvC.x)*(1.0-smoothstep(0.36,0.48,uvC.x))*float(uv.y>0.34);
+    col=mix(col,mix(vec3(0.12,0.04,0.08),vec3(0.22,0.07,0.14),sin(uv.y*11.0-uvC.x*7.0)*0.5+0.5),cR*0.92);
+    float flk=0.85+0.15*sin(u_t*7.3)+0.08*sin(u_t*13.1)+0.05*sin(u_t*3.7);
+    col+=vec3(0.55,0.28,0.06)*exp(-length(uvC-vec2(0.25,0.42))*2.8)*flk*0.55*(fbm(uvC*3.0+vec2(u_t*0.05))*0.5+0.5);
+    for(int p=0;p<8;p++){float fp=float(p);float sp2=0.12+hash(vec2(fp,3.0))*0.15;float px=hash(vec2(fp,0.5))*2.0-1.0;float py=mod(-u_t*sp2+hash(vec2(fp,1.0)),1.2)-0.1;vec2 pp=vec2(px*0.5+sin(u_t*1.5+fp)*0.04,py*2.0-1.0);col+=vec3(0.9,0.5,0.55)*(1.0-smoothstep(0.005,0.016,length(uvC-pp)))*0.6;}
+    float vig=1.0-smoothstep(0.3,0.9,length(uvC*vec2(0.9,0.75)));
+    col*=mix(0.25,1.0,vig);
+    col+=vec3(hash(uv*u_res+u_t*100.0)*0.035)-0.018;
+    col=clamp(col,0.0,1.0);col.r*=1.04;col.b*=0.92;
+    gl_FragColor=vec4(col,1.0);
+  }`;
+  function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+  const prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const aP=gl.getAttribLocation(prog,'a_pos');gl.enableVertexAttribArray(aP);gl.vertexAttribPointer(aP,2,gl.FLOAT,false,0,0);
+  const uR=gl.getUniformLocation(prog,'u_res'),uT=gl.getUniformLocation(prog,'u_t'),t0=performance.now();
+  (function frame(){gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,(performance.now()-t0)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);requestAnimationFrame(frame);})();
+})();
+</script>
+</body>
+</html>
